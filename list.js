@@ -187,10 +187,10 @@ v.addEventListener('waiting',()=>{if(!v.ended)flight.pause()});
  const track=[
  [0,.5],[6,.5],[8.2,.497],[9.2,.508],[10,.528],[10.9,.54],
  [11.6,.51],[12.35,.49],[13.2,.553],[13.75,.56],[14.5,.457],
- [15.25,.437],[16,.512],[16.65,.605],[17.45,.654],[18,.619],
- [18.5,.395],[18.75,.388],[19,.43],[19.63,.346],[20.15,.377],[20.62,.438],
- [21,.49],[21.5,.533],[22,.599],[22.5,.658],[23,.699],
- [23.33,.704],[24,.684],[24.46,.682]
+ [15.25,.437],[16,.512],[16.65,.605],[17.45,.654],[17.91,.612],
+ [18.47,.438],[18.88,.382],[19.25,.356],[19.60,.36],[19.95,.388],
+ [20.29,.439],[20.625,.484],[20.96,.502],[21.29,.512],[21.7,.565],
+ [22.1,.625],[22.56,.663],[23.25,.702],[24.05,.683],[24.46,.682]
  ];
  function center(t){
   let j=0;
@@ -206,24 +206,39 @@ v.addEventListener('waiting',()=>{if(!v.ended)flight.pause()});
   return x+(y-x)*u*u*(3-2*u)+(b-a)*u*(1-u)*((1-u)*slope(j)-u*slope(j+1));
  }
  const ease=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
- let fill=1,raf=0;
- function frame(){
+ // The source is 24 fps. Move the crop only when the picture changes.
+ const videoClock=typeof v.requestVideoFrameCallback==='function';
+ let fill=1,pending=0;
+ function frame(time){
   if(!mode.matches)return;
-  const t=state==='end'?24.5:v.currentTime;
-  const gift=Math.min(fill,2.52),open=Math.min(fill,2.065),read=Math.min(fill,2.25);
-  const zoom=fill+(gift-fill)*ease(t,18.55,20.72)+(open-gift)*ease(t,21.21,23.08)+(read-open)*ease(t,23.54,24.5);
+  const t=state==='end'?24.5:time;
+  // Widen during the turn, then let the original dolly move carry the gift.
+  const room=Math.min(fill,2.52),open=Math.min(fill,2.055),read=Math.min(fill,2.25);
+  const zoom=fill+(room-fill)*ease(t,17.4,19.28)+(open-room)*ease(t,21.22,23.09)+(read-open)*ease(t,23.54,24.5);
   const x=Math.min(1-.5/zoom,Math.max(.5/zoom,center(t)));
   screen.style.setProperty('--fit',String(zoom/fill));
   screen.style.setProperty('--pan',((.5-x)*100)+'%');
  }
- function tick(){
-  raf=0;frame();
-  if(mode.matches&&!v.paused&&!v.ended)raf=requestAnimationFrame(tick);
+ function pictureTime(){return Math.floor(v.currentTime*24+.0001)/24}
+ function tick(_,info){
+  pending=0;
+  if(!mode.matches)return;
+  frame(info?info.mediaTime:pictureTime());
+  schedule();
+ }
+ function schedule(){
+  if(!pending&&mode.matches&&!v.paused&&!v.ended&&!v.seeking)
+   pending=videoClock?v.requestVideoFrameCallback(tick):requestAnimationFrame(tick);
  }
  function refresh(){
-  cancelAnimationFrame(raf);
+  if(pending){
+   if(videoClock)v.cancelVideoFrameCallback(pending);
+   else cancelAnimationFrame(pending);
+   pending=0;
+  }
   fill=stage.clientHeight*16/(9*stage.clientWidth);
-  tick();
+  frame(pictureTime());
+  schedule();
  }
  for(const evt of ['portraitreset','playing','pause','seeked','ended','loadedmetadata'])v.addEventListener(evt,refresh);
  window.addEventListener('resize',refresh);
