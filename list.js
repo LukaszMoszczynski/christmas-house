@@ -23,22 +23,27 @@ function toggle(){
  muted=!muted;
  fireLevel();a.muted=flight.muted=muted;
  if(!muted && state!=='paused'){
+  if(writing&&flight.paused&&!flight.ended)flight.play().catch(()=>{});
   if(!a.ended && a.paused)a.play().catch(()=>{});
   if(spark.paused)spark.play().catch(()=>{});if(fire.paused)fire.play().catch(()=>{});
  }
  audioLabel();
 }
+// Keep the effects on the film clock even when the viewer skips to the gift.
+let writing=false;
 function fireLevel(){
  const t=a.ended?1:Math.min(1,Math.max(0,(a.currentTime-49.5)/5));
  fire.volume=t*t*(3-2*t);
- fire.muted=muted||t===0;spark.muted=muted||!a.ended;
+ fire.muted=muted||t===0;
+ const glint=state==='end'?(writing?Math.min(1,Math.max(0,(flight.currentTime-25)/1.8)):1):0;
+ spark.volume=a.ended?1:glint;
+ spark.muted=muted||(!a.ended&&glint===0);
 }
 a.ontimeupdate=fireLevel;
-a.onended=()=>{spark.volume=0;fireLevel();if(spark.paused)spark.play().catch(()=>{});
- const start=performance.now(),id=sequence;
- function rise(now){if(sequence!==id||!a.ended)return;spark.volume=Math.max(0,Math.min(1,(now-start)/350));if(spark.volume<1)requestAnimationFrame(rise)}
- requestAnimationFrame(rise);
-};
+a.onended=()=>{fireLevel();if(!muted&&spark.paused)spark.play().catch(()=>{})};
+flight.addEventListener('timeupdate',()=>{
+ if(state==='end')fireLevel();
+});
 const glow=$('glimmer');
 // Start the decoder beneath the last few frames, before swapping layers.
 let primeFrame=0;
@@ -64,6 +69,7 @@ function arrive(){
 }
 function start(){
  if(state==='playing'||state==='opening')return;
+ writing=false;
  clearTimeout(hide);card.classList.remove('awake','signed');
  glow.hidden=true;glow.pause();glow.currentTime=0;void intro.offsetWidth;
  cancelAnimationFrame(request);drawInk(-1000);card.hidden=true;$('screen').classList.remove('reading');
@@ -123,12 +129,16 @@ document.addEventListener('pointerdown',controls);
 document.addEventListener('keydown',e=>{controls();if(e.code==='Space'&&e.target===document.body){e.preventDefault();pause()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause()});
 
-function finish(){flight.pause();
+function finish(){
+ flight.pause();writing=false;
+ fireLevel();
  cancelAnimationFrame(request);drawInk(total);card.classList.add('signed');
 }
 function letter(){
  card.hidden=false;card.classList.remove('signed');audioLabel();
  if(reduced){finish();return}
+ writing=true;
+ if(!muted&&spark.paused)spark.play().catch(()=>{});
  if(Math.abs(flight.currentTime-24.5)>.045)flight.currentTime=24.5;if(flight.paused)flight.play().catch(()=>{});const zero=performance.now();let last=0;
  function step(now){
   if(now-zero>=total){finish();return}
