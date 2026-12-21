@@ -186,7 +186,7 @@ v.addEventListener('waiting',()=>{if(!v.ended)flight.pause()});
 const vertical=matchMedia('(orientation:portrait)');
 let switching=false,seekTime=0;
 function selectFilm(restart=false){
- const src=vertical.matches?'pion.mp4':'film.mp4?fps=60';
+ const src=vertical.matches?'pion.mp4':'film.mp4?fps=60&v=17719388';
  if(restart){seekTime=0;switching=false}
  if(v.getAttribute('src')===src)return;
  if(!switching)seekTime=restart?0:v.currentTime;
