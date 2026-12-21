@@ -167,7 +167,7 @@ button:not(.alternate) .off,button.alternate .on{display:none}
  #film{object-fit:cover}
 }
 @media (hover:none), (pointer:coarse), (max-width:540px), (max-height:500px){
- #screen{--bar:6%}
+
  #actions.quiet:not(:focus-within):not(:hover),#actions,.controls{
   opacity:1;pointer-events:auto;backdrop-filter:none;
  }
@@ -175,7 +175,8 @@ button:not(.alternate) .off,button.alternate .on{display:none}
  .controls{right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
  #actions button{font-size:16px}
 }
-@media (orientation:portrait){#screen{--bar:5%}}
+/* Portrait letterboxing is encoded frame by frame in pion.mp4. */
+@media (orientation:portrait){#screen::before,#screen::after{content:none}}
 @media (prefers-reduced-motion:reduce){#screen::before,#screen::after{transition:none}}
 
 @media (orientation:landscape) and (hover:none), (orientation:landscape) and (max-height:500px){
