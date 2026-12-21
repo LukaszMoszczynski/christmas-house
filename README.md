@@ -1,7 +1,9 @@
-# Christmas at the house
+# Świąteczna kartka
 
-An interactive Christmas card: ring the doorbell, walk through the house and unwrap the gift under the tree.
+Otwórz [index.html](index.html) w przeglądarce. Strona działa bez kompilacji. Pliki w katalogu głównym są gotowe do obsługi przez GitHub Pages.
 
-Live: https://lukaszmoszczynski.github.io/christmas-house/
-
-Static page, no build step. Uses Three.js from jsDelivr and two Google Fonts. To change the wishes, edit `WISHES` in `index.html`.
+- Tekst życzeń znajduje się w sekcji `#writing` w pliku `index.html`.
+- `ink.js` animuje pismo. Zmiana treści lub tempa może wymagać ponownego zgrania dźwięku pióra w `lot.m4a`.
+- `list.js` steruje odtwarzaniem, kadrowaniem w pionie, muzyką i dźwiękami. W poziomie film zachowuje proporcje 16:9.
+- `list.css` określa wygląd koperty, pasków kinowych i przycisków. Na ekranach dotykowych przyciski pozostają widoczne.
+- `film.mp4` zawiera spacer i otwarcie kartki. Po otwarciu animację pyłku kontynuuje `blask.mp4`.

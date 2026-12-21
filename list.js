@@ -3,9 +3,11 @@ const v=$('film'),a=$('song'),card=$('card'),intro=$('envelope'),nav=$('actions'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let state='intro',quietTimer,muted=false,sequence=0;
 
+const touchControls=matchMedia('(hover:none), (pointer:coarse), (max-width:540px), (max-height:500px)');
+touchControls.addEventListener('change',controls);
 function controls(){
  clearTimeout(quietTimer);nav.classList.remove('quiet');
- if(state==='playing')quietTimer=setTimeout(()=>nav.classList.add('quiet'),3100);
+ if(!touchControls.matches&&state==='playing')quietTimer=setTimeout(()=>nav.classList.add('quiet'),3100);
 }
 
 const flight=$('flight'),fire=$('fire'),spark=$('spark');
@@ -38,9 +40,24 @@ a.onended=()=>{spark.volume=0;fireLevel();if(spark.paused)spark.play().catch(()=
  requestAnimationFrame(rise);
 };
 const glow=$('glimmer');
+// Start the decoder beneath the last few frames, before swapping layers.
+let primeFrame=0;
+function primeLoop(){
+ if(state!=='playing'||v.paused||v.currentTime<21||v.ended)return;
+ glow.hidden=false;
+ if(v.currentTime>=v.duration-.125){
+  if(glow.paused)glow.play().catch(()=>{});
+ }else if(!primeFrame){
+  primeFrame=requestAnimationFrame(()=>{primeFrame=0;primeLoop()});
+ }
+}
+v.addEventListener('timeupdate',primeLoop);
+v.addEventListener('playing',primeLoop);
 function arrive(){
  ++sequence;state='end';v.pause();
- glow.hidden=false;glow.play().catch(()=>{glow.hidden=true});nav.hidden=true;
+ glow.hidden=false;
+ const run=sequence;
+ glow.play().catch(()=>{if(run===sequence)glow.hidden=true});nav.hidden=true;
  $('screen').classList.remove('scope');
  $('screen').classList.add('reading');
  $('credits').hidden=true;letter();
@@ -82,7 +99,7 @@ function pauseLabel(paused){
  el.classList.toggle('alternate',paused);
 }
 function pause(){
- if(state==='playing'){state='paused';a.pause();flight.pause();fire.pause();spark.pause();v.pause();pauseLabel(true)}
+ if(state==='playing'){state='paused';a.pause();flight.pause();fire.pause();spark.pause();glow.pause();v.pause();pauseLabel(true)}
  else if(state==='paused'){state='playing';v.play();spark.play().catch(()=>{});fire.play().catch(()=>{});if(!a.ended)a.play().catch(()=>{});pauseLabel(false)}
  controls()
 }
@@ -124,6 +141,7 @@ card.addEventListener('pointermove',wake);
 card.addEventListener('pointerdown',wake);
 let hide;
 function wake(){
+ if(touchControls.matches)return;
  clearTimeout(hide);card.classList.add('awake');
  hide=setTimeout(()=>card.classList.remove('awake'),2400);
 }
@@ -144,7 +162,7 @@ spark.addEventListener('timeupdate',()=>{
 
 function matchFlight(){
  if(state!=='playing'||v.paused||v.ended)return;
- if(Math.abs(flight.currentTime-v.currentTime)>.12)flight.currentTime=v.currentTime;
+ if(!flight.seeking&&Math.abs(flight.currentTime-v.currentTime)>.12)flight.currentTime=v.currentTime;
  if(flight.paused)flight.play().catch(()=>{});
 }
 v.addEventListener('playing',matchFlight);
