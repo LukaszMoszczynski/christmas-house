@@ -158,14 +158,13 @@ button:not(.alternate) .off,button.alternate .on{display:none}
 #magicNote{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at 68% 92%,#ffb83c45,transparent 23%);will-change:opacity}
 #ink{inset:4.444444% auto auto 46.875%;width:42.708333%;height:90.740741%}
 
+#finale{position:absolute;inset:0;pointer-events:none}
 @media (orientation:portrait){
- #stage{overflow:hidden;background:radial-gradient(ellipse at 42% 52%,#482418 0%,#1b0c0a 52%,#090506 89%)}
- #stage #screen{
-  position:absolute;left:50%;top:50%;width:177.77778vh;width:177.77778dvh;
-  transform:translate(-50%,-50%) scale(var(--fit,1)) translateX(var(--pan,0%));
-  transform-origin:center;will-change:transform;
- }
-
+ #stage{overflow:hidden;background:#080607}
+ #screen{width:min(100vw,56.25dvh);aspect-ratio:9/16}
+ /* Match the last portrait frame. The card is at 68.2% of the landscape image. */
+ #finale{inset:auto;width:225%;aspect-ratio:16/9;left:50%;top:50%;transform:translate(-68.2%,-50%)}
+ #film{object-fit:cover}
 }
 @media (hover:none), (pointer:coarse), (max-width:540px), (max-height:500px){
  #screen{--bar:6%}

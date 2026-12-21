@@ -80,7 +80,7 @@ function start(){
  $('credits').hidden=true;
  nav.hidden=$('skip').hidden=$('pause').hidden=false;
  $('pause').disabled=true;pauseLabel(false);
- v.currentTime=0;v.dispatchEvent(new Event('portraitreset'));v.muted=true;a.currentTime=0;a.muted=muted;
+ selectFilm(true);v.currentTime=0;v.muted=true;a.currentTime=0;a.muted=muted;
  spark.muted=true;spark.currentTime=0;spark.play().catch(()=>{});flight.muted=muted;flight.currentTime=0;flight.play().catch(()=>{});fire.volume=0;fire.currentTime=0;fire.muted=true;fire.play().catch(()=>{});a.play().catch(()=>{muted=true;audioLabel()});audioLabel();
  const reveal=()=>{
   if(sequence!==id)return;
@@ -94,7 +94,7 @@ function start(){
  setTimeout(()=>{
   if(id!==sequence)return;
   state='playing';$('pause').disabled=false;
-  v.play().catch(()=>{if(state!=='playing')return;$('error').textContent='Nie udało się odtworzyć filmu. Możesz przejść do prezentu.';$('error').hidden=false});
+  v.play().catch(()=>{if(state!=='playing'||switching)return;$('error').textContent='Nie udało się odtworzyć filmu. Możesz przejść do prezentu.';$('error').hidden=false});
   controls()
  },initial&&!reduced?925:0);
 
@@ -158,7 +158,7 @@ function wake(){
 
 
 // A faint warm response in the halo, timed to the quiet glass notes in the fire track.
-const note=document.createElement('div');note.id='magicNote';$('screen').insertBefore(note,$('ink'));
+const note=document.createElement('div');note.id='magicNote';$('finale').insertBefore(note,$('ink'));
 let lastNote=-1;
 spark.addEventListener('timeupdate',()=>{
  const t=spark.currentTime;
@@ -181,69 +181,34 @@ v.addEventListener('timeupdate',matchFlight);
 v.addEventListener('waiting',()=>{if(!v.ended)flight.pause()});
 
 
-// Horizontal subject position in the original shot, in seconds.
-(()=>{
- const mode=matchMedia('(orientation:portrait)'),screen=$('screen'),stage=$('stage');
- const track=[
- [0,.5],[6,.5],[8.2,.497],[9.2,.508],[10,.528],[10.9,.54],
- [11.6,.51],[12.35,.49],[13.2,.553],[13.75,.56],[14.5,.457],
- [15.25,.437],[16,.512],[16.65,.605],[17.45,.654],[17.91,.612],
- [18.47,.438],[18.88,.382],[19.25,.356],[19.60,.36],[19.95,.388],
- [20.29,.439],[20.625,.484],[20.96,.502],[21.29,.512],[21.7,.565],
- [22.1,.625],[22.56,.663],[23.25,.702],[24.05,.683],[24.46,.682]
- ];
- function center(t){
-  let j=0;
-  while(j+1<track.length&&track[j+1][0]<=t)j++;
-  if(j===track.length-1)return track[j][1];
-  const [a,x]=track[j],[b,y]=track[j+1],u=(t-a)/(b-a);
-  function slope(i){
-   if(i===0||i===track.length-1)return 0;
-   const [l,p]=track[i-1],[m,q]=track[i],[r,s]=track[i+1];
-   const f=(q-p)/(m-l),g=(s-q)/(r-m);
-   return f*g>0?2*f*g/(f+g):0;
-  }
-  return x+(y-x)*u*u*(3-2*u)+(b-a)*u*(1-u)*((1-u)*slope(j)-u*slope(j+1));
- }
- const ease=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
- // The source is 24 fps. Move the crop only when the picture changes.
- const videoClock=typeof v.requestVideoFrameCallback==='function';
- let fill=1,pending=0;
- function frame(time){
-  if(!mode.matches)return;
-  const t=state==='end'?24.5:time;
-  // Widen during the turn, then let the original dolly move carry the gift.
-  const room=Math.min(fill,2.52),open=Math.min(fill,2.055),read=Math.min(fill,2.25);
-  const zoom=fill+(room-fill)*ease(t,17.4,19.28)+(open-room)*ease(t,21.22,23.09)+(read-open)*ease(t,23.54,24.5);
-  const x=Math.min(1-.5/zoom,Math.max(.5/zoom,center(t)));
-  screen.style.setProperty('--fit',String(zoom/fill));
-  screen.style.setProperty('--pan',((.5-x)*100)+'%');
- }
- function pictureTime(){return Math.floor(v.currentTime*24+.0001)/24}
- function tick(_,info){
-  pending=0;
-  if(!mode.matches)return;
-  frame(info?info.mediaTime:pictureTime());
-  schedule();
- }
- function schedule(){
-  if(!pending&&mode.matches&&!v.paused&&!v.ended&&!v.seeking)
-   pending=videoClock?v.requestVideoFrameCallback(tick):requestAnimationFrame(tick);
- }
- function refresh(){
-  if(pending){
-   if(videoClock)v.cancelVideoFrameCallback(pending);
-   else cancelAnimationFrame(pending);
-   pending=0;
-  }
-  fill=stage.clientHeight*16/(9*stage.clientWidth);
-  frame(pictureTime());
-  schedule();
- }
- for(const evt of ['portraitreset','playing','pause','seeked','ended','loadedmetadata'])v.addEventListener(evt,refresh);
- window.addEventListener('resize',refresh);
- new ResizeObserver(refresh).observe(stage);
- mode.addEventListener('change',refresh);
- refresh();
-})();
 
+// Use one encoded camera move per orientation. Load the other cut only on rotation.
+const vertical=matchMedia('(orientation:portrait)');
+let switching=false,seekTime=0;
+function selectFilm(restart=false){
+ const src=vertical.matches?'pion.mp4':'film.mp4';
+ if(restart){seekTime=0;switching=false}
+ if(v.getAttribute('src')===src)return;
+ if(!switching)seekTime=restart?0:v.currentTime;
+ switching=seekTime>0;
+ if(switching&&state==='playing'){
+  a.pause();spark.pause();fire.pause();flight.pause();
+ }
+ v.src=src;
+}
+v.addEventListener('loadedmetadata',()=>{
+ if(!switching)return;
+ v.currentTime=Math.min(seekTime,v.duration-.02);
+});
+v.addEventListener('seeked',()=>{
+ if(!switching)return;
+ switching=false;
+ if(state!=='playing')return;
+ v.play().catch(()=>{});
+ if(!a.ended)a.play().catch(()=>{});
+ spark.play().catch(()=>{});fire.play().catch(()=>{});
+});
+vertical.addEventListener('change',()=>{
+ if(state!=='end')selectFilm();
+});
+selectFilm(true);
